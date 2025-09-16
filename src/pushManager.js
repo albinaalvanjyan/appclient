@@ -7,26 +7,31 @@ function urlBase64ToUint8Array(base64String) {
     return outputArray;
   }
   
-  export async function registerServiceWorkerAndSubscribe(vapidPublicKey) {
+  export async function registerServiceWorkerAndSubscribe(vapidPublicKey, userToken, serverBase) {
     if (!('serviceWorker' in navigator)) throw new Error('Service Worker not supported');
     if (!('PushManager' in window)) throw new Error('Push not supported');
   
     const reg = await navigator.serviceWorker.register('/sw.js');
+  
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') throw new Error('Permission not granted');
   
-    // Удаляем старую подписку (если есть)
-    const existingSubscription = await reg.pushManager.getSubscription();
-    if (existingSubscription) {
-      await existingSubscription.unsubscribe();
-      console.log('Старая подписка удалена');
-    }
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) await existing.unsubscribe();
   
     const subscription = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
     });
   
-    return { registration: reg, subscription };
+    // Отправка на сервер
+    await fetch(`${serverBase}/register-subscription`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userToken, subscription })
+    });
+  
+    return { subscription };
   }
+  
   
