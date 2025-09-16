@@ -1,34 +1,32 @@
-// src/firebase.js
 import { initializeApp } from "firebase/app";
-import { getMessaging, getToken } from "firebase/messaging";
+import { getMessaging, getToken, onMessage } from "firebase/messaging";
 
+// Конфиг Firebase (без legacy API key)
 const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
+  apiKey: "ANY_STRING", // нужен для инициализации, но пушам не обязателен
+  authDomain: "pushapp.firebaseapp.com",
+  projectId: "pushapp-860ef",
   storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  messagingSenderId: "1008006407591",
+  appId: "YOUR_APP_ID",
 };
 
 const app = initializeApp(firebaseConfig);
-export const messaging = getMessaging(app);
+const messaging = getMessaging(app);
 
-// Запросить разрешение и получить FCM токен
-export async function requestFCMToken() {
+// Получение FCM токена для браузера
+export async function registerFirebasePush(vapidKey) {
   try {
-    const currentToken = await getToken(messaging, {
-      vapidKey: "YOUR_WEB_PUSH_CERTIFICATE_KEY_PAIR" // из Firebase console → Cloud Messaging
-    });
-    if (currentToken) {
-      console.log("FCM Token:", currentToken);
-      return currentToken;
-    } else {
-      console.warn("No registration token available. Request permission.");
-      return null;
-    }
+    const token = await getToken(messaging, { vapidKey });
+    if (token) console.log("FCM Token:", token);
+    return token;
   } catch (err) {
-    console.error("An error while retrieving token.", err);
+    console.error("FCM error:", err);
     return null;
   }
+}
+
+// Получение сообщений на фронте
+export function onMessageListener(callback) {
+  onMessage(messaging, callback);
 }
